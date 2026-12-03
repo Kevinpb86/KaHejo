@@ -1,66 +1,106 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# KaHejo — Platform Pelacakan & Edukasi Jejak Karbon
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**KaHejo** adalah aplikasi web berbasis **Laravel 13** yang dirancang untuk membantu individu dan perusahaan menghitung, memantau, serta mengurangi jejak karbon mereka, dilengkapi dengan fitur edukasi lingkungan, sistem poin, pencapaian (*achievements*), dan penukaran hadiah (*rewards*).
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### Untuk Pengguna (User)
+- **Autentikasi & Profil**: Registrasi, login, pengelolaan profil, unggah foto profil, dan pembaruan kata sandi.
+- **Kalkulator Jejak Karbon Individu (`/carbon`)**: Menghitung estimasi emisi karbon pribadi berdasarkan faktor emisi yang tersedia serta melihat riwayat perhitungan.
+- **Konsumsi Energi Perusahaan (`/company`)**: Menghitung dan memantau konsumsi energi serta jejak karbon tingkat perusahaan beserta riwayatnya.
+- **Edukasi & Artikel (`/education`)**: Membaca artikel edukasi seputar lingkungan dan keberlanjutan, serta membuat artikel baru.
+- **Pencapaian & Poin (`/achievements`)**: Mengumpulkan poin dari aktivitas dan membuka pencapaian (*achievements*) sesuai target poin.
+- **Penukaran Hadiah (`/rewards`)**: Menukarkan poin yang terkumpul dengan berbagai hadiah yang tersedia (termasuk manajemen stok dan riwayat klaim).
+- **FAQ (`/faqs`)**: Halaman pertanyaan yang sering diajukan.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Untuk Admin (`/admin`)
+- **Dashboard Admin**: Ringkasan statistik dan manajemen sistem.
+- **Manajemen Pengguna**: Melihat daftar pengguna terdaftar.
+- **Manajemen Faktor Emisi**: CRUD data faktor emisi untuk perhitungan karbon.
+- **Manajemen Hadiah & Riwayat Klaim**: CRUD data *rewards*, stok, dan memantau riwayat penukaran hadiah.
+- **Manajemen Pencapaian**: CRUD data *achievements* dan memantau pencapaian pengguna.
+- **Manajemen FAQ**: CRUD daftar pertanyaan dan jawaban FAQ.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Teknologi yang Digunakan
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+- **Backend**: PHP `^8.3`, Laravel Framework `^13.0`
+- **Autentikasi**: Laravel Fortify, Laravel Sanctum, Laravel Breeze
+- **Frontend**: Blade Templates, Tailwind CSS, Alpine.js, Vite
+- **Database**: MySQL / PostgreSQL / SQLite (konfigurasi melalui `.env`)
+- **Deployment**: Siap untuk **Vercel** (`vercel.json`) maupun **Render** (`render.yaml`, `Dockerfile`)
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## Struktur Direktori Penting
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```text
+kahejo/
+├── api/                     # Entrypoint serverless untuk Vercel
+├── app/
+│   ├── Http/Controllers/    # Controller untuk User & Admin
+│   └── Models/              # Model Eloquent (User, CarbonFootprint, Reward, dll.)
+├── config/                  # Konfigurasi aplikasi & database
+├── database/
+│   └── migrations/          # Skema tabel database
+├── resources/
+│   └── views/               # Tampilan Blade (user, admin, auth, dll.)
+├── routes/
+│   └── web.php              # Definisi rute web aplikasi
+├── composer.json            # Dependensi PHP
+└── package.json             # Dependensi Node.js / Vite
+```
 
-### Premium Partners
+---
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+## Instalasi & Menjalankan Secara Lokal
 
-## Contributing
+1. **Clone repository**
+   ```bash
+   git clone <url-repository-anda>
+   cd kahejo
+   ```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+2. **Install dependensi PHP & Node.js**
+   ```bash
+   composer install
+   npm install
+   ```
 
-## Code of Conduct
+3. **Konfigurasi Environment**
+   Salin file `.env.example` menjadi `.env`, lalu sesuaikan konfigurasi database dan aplikasi:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+4. **Migrasi Database**
+   ```bash
+   php artisan migrate
+   ```
+   *(Opsional)* Buat *symbolic link* untuk penyimpanan file (seperti foto profil):
+   ```bash
+   php artisan storage:link
+   ```
 
-## Security Vulnerabilities
+5. **Jalankan Server Pengembangan**
+   Anda dapat menjalankan server Laravel dan Vite secara bersamaan menggunakan script `dev` dari Composer:
+   ```bash
+   composer run dev
+   ```
+   Atau jalankan secara terpisah:
+   ```bash
+   php artisan serve
+   npm run dev
+   ```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
 
-## License
+## Deployment
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Project ini sudah dilengkapi konfigurasi untuk deployment ke cloud:
+- **Vercel**: Menggunakan konfigurasi `vercel.json` dan entrypoint `api/index.php`.
+- **Render**: Menggunakan konfigurasi `render.yaml` dan `Dockerfile`.
