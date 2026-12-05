@@ -39,7 +39,7 @@ class CompanyEnergyService
      */
     public function find(int $id)
     {
-        return CompanyEnergyConsumption::findOrFail($id);
+        return CompanyEnergyConsumption::where('user_id', Auth::id())->findOrFail($id);
     }
 
     /**

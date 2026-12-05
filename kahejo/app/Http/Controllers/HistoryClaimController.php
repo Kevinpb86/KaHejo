@@ -16,7 +16,7 @@ class HistoryClaimController extends Controller
     public function index()
     {
         $claims = HistoryClaim::with(['user', 'reward'])->paginate(5);
-        return view('Admin.history-claims.index', compact('claims'));
+        return view('admin.history-claims.index', compact('claims'));
     }
 
     /**

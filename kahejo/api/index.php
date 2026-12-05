@@ -52,5 +52,43 @@ if (getenv('DB_CONNECTION') === 'sqlite' || !getenv('DB_CONNECTION')) {
     $_ENV['DB_DATABASE'] = $tmpDb;
 }
 
+// Use Neon-managed Postgres variables cleanly when present on Vercel
+$pgHost = $_ENV['PGHOST_UNPOOLED'] ?? $_SERVER['PGHOST_UNPOOLED'] ?? getenv('PGHOST_UNPOOLED') ?: ($_ENV['PGHOST'] ?? $_SERVER['PGHOST'] ?? getenv('PGHOST') ?: ($_ENV['POSTGRES_HOST'] ?? $_SERVER['POSTGRES_HOST'] ?? getenv('POSTGRES_HOST')));
+if ($pgHost) {
+    $pgHost = preg_replace('/-pooler\./', '.', $pgHost);
+    $dbName = $_ENV['PGDATABASE'] ?? $_SERVER['PGDATABASE'] ?? getenv('PGDATABASE') ?: ($_ENV['POSTGRES_DATABASE'] ?? $_SERVER['POSTGRES_DATABASE'] ?? getenv('POSTGRES_DATABASE'));
+    $dbUser = $_ENV['PGUSER'] ?? $_SERVER['PGUSER'] ?? getenv('PGUSER') ?: ($_ENV['POSTGRES_USER'] ?? $_SERVER['POSTGRES_USER'] ?? getenv('POSTGRES_USER'));
+    $dbPass = $_ENV['PGPASSWORD'] ?? $_SERVER['PGPASSWORD'] ?? getenv('PGPASSWORD') ?: ($_ENV['POSTGRES_PASSWORD'] ?? $_SERVER['POSTGRES_PASSWORD'] ?? getenv('POSTGRES_PASSWORD'));
+    $endpointId = explode('.', $pgHost)[0];
+    $pgVars = [
+        'DB_CONNECTION' => 'pgsql',
+        'DB_HOST' => $pgHost,
+        'DB_PORT' => '5432',
+        'DB_DATABASE' => $dbName,
+        'DB_USERNAME' => $dbUser,
+        'DB_PASSWORD' => $dbPass,
+        'DB_SSLMODE' => 'require',
+        'PGOPTIONS' => 'endpoint=' . $endpointId,
+    ];
+    foreach ($pgVars as $k => $v) {
+        if ($v !== false && $v !== null && $v !== '') {
+            putenv("$k=$v");
+            $_ENV[$k] = $v;
+            $_SERVER[$k] = $v;
+        }
+    }
+}
+
+// Dynamically match the active HTTPS host (supports both kahejo.vercel.app and www.kahejo.com)
+if (!empty($_SERVER['HTTP_HOST'])) {
+    $dynamicUrl = 'https://' . $_SERVER['HTTP_HOST'];
+    putenv("APP_URL=$dynamicUrl");
+    putenv("ASSET_URL=$dynamicUrl");
+    $_ENV['APP_URL'] = $dynamicUrl;
+    $_ENV['ASSET_URL'] = $dynamicUrl;
+    $_SERVER['APP_URL'] = $dynamicUrl;
+    $_SERVER['ASSET_URL'] = $dynamicUrl;
+}
+
 // 4. Forward execution to standard Laravel public/index.php
 require __DIR__ . '/../public/index.php';

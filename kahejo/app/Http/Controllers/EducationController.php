@@ -49,7 +49,11 @@ class EducationController extends Controller
 
         $imagePath = null;
         if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('articles', 'public');
+            $disk = config('filesystems.default') !== 'local' ? config('filesystems.default') : 'public';
+            $stored = $request->file('image')->store('articles', $disk);
+            $imagePath = $disk === 'public'
+                ? $stored
+                : \Illuminate\Support\Facades\Storage::disk($disk)->url($stored);
         }
 
         Article::create([

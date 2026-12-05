@@ -861,18 +861,22 @@
                         aria-expanded="false" 
                         aria-haspopup="true">
                     <div class="flex items-center gap-3 overflow-hidden text-left">
-                        @if(Auth::user()->profile_photo_path)
-                            <img src="{{ asset('storage/' . Auth::user()->profile_photo_path) }}" alt="{{ Auth::user()->name }}" class="w-9 h-9 rounded-full object-cover border border-mintGlow/60 shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+                        @if(Auth::user()?->profile_photo_path)
+                            @php
+                                $photoPath = Auth::user()->profile_photo_path;
+                                $photoUrl = str_starts_with($photoPath, 'http') ? $photoPath : asset('storage/' . $photoPath);
+                            @endphp
+                            <img src="{{ $photoUrl }}" alt="{{ Auth::user()->name }}" class="w-9 h-9 rounded-full object-cover border border-mintGlow/60 shadow-sm shrink-0 group-hover:scale-105 transition-transform">
                         @else
                             <div class="w-9 h-9 rounded-full bg-emerald-700/80 border border-mintGlow/60 flex items-center justify-center text-xs font-bold text-white shadow-sm shrink-0 group-hover:scale-105 transition-transform">
-                                {{ strtoupper(substr(Auth::user()->name, 0, 2)) }}
+                                {{ strtoupper(substr(Auth::user()?->name ?? 'GU', 0, 2)) }}
                             </div>
                         @endif
                         <div class="overflow-hidden">
-                            <p class="text-xs font-bold text-white truncate leading-tight group-hover:text-mintGlow transition-colors">{{ Auth::user()->name }}</p>
+                            <p class="text-xs font-bold text-white truncate leading-tight group-hover:text-mintGlow transition-colors">{{ Auth::user()?->name ?? 'Tamu' }}</p>
                             <p class="text-[11px] text-mintGlow font-medium truncate mt-0.5 flex items-center gap-1">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emeraldBrand animate-pulse"></span>
-                                <span>Pengguna Aktif</span>
+                                <span>{{ Auth::check() ? 'Pengguna Aktif' : 'Pengunjung' }}</span>
                             </p>
                         </div>
                     </div>
@@ -1078,11 +1082,15 @@
 
                 <!-- Compact Avatar Indicator -->
                 <div class="flex items-center gap-2 pl-2 border-l border-white/10">
-                    @if(Auth::user()->profile_photo_path)
-                        <img src="{{ asset('storage/' . Auth::user()->profile_photo_path) }}" alt="{{ Auth::user()->name }}" class="w-8 h-8 rounded-full object-cover border border-mintGlow/60 shadow-sm">
+                    @if(Auth::user()?->profile_photo_path)
+                        @php
+                            $headerPhotoPath = Auth::user()->profile_photo_path;
+                            $headerPhotoUrl = str_starts_with($headerPhotoPath, 'http') ? $headerPhotoPath : asset('storage/' . $headerPhotoPath);
+                        @endphp
+                        <img src="{{ $headerPhotoUrl }}" alt="{{ Auth::user()->name }}" class="w-8 h-8 rounded-full object-cover border border-mintGlow/60 shadow-sm">
                     @else
                         <div class="w-8 h-8 rounded-full bg-emerald-700/80 border border-mintGlow/60 flex items-center justify-center text-xs font-bold text-white shadow-sm">
-                            {{ strtoupper(substr(Auth::user()->name, 0, 2)) }}
+                            {{ strtoupper(substr(Auth::user()?->name ?? 'GU', 0, 2)) }}
                         </div>
                     @endif
                 </div>

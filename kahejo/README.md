@@ -2,6 +2,8 @@
 
 **KaHejo** adalah aplikasi web berbasis **Laravel 13** yang dirancang untuk membantu individu dan perusahaan menghitung, memantau, serta mengurangi jejak karbon mereka, dilengkapi dengan fitur edukasi lingkungan, sistem poin, pencapaian (*achievements*), dan penukaran hadiah (*rewards*).
 
+🌐 **Live Demo**: [https://kahejo.vercel.app](https://kahejo.vercel.app)
+
 ---
 
 ## Fitur Utama
@@ -99,8 +101,17 @@ kahejo/
 
 ---
 
+## Pengujian (Testing)
+
+Jalankan *feature test* dengan PHPUnit (menggunakan SQLite `:memory:`):
+```bash
+php artisan test
+```
+
+---
+
 ## Deployment
 
 Project ini sudah dilengkapi konfigurasi untuk deployment ke cloud:
-- **Vercel**: Menggunakan konfigurasi `vercel.json` dan entrypoint `api/index.php`.
+- **Vercel + Neon PostgreSQL**: Menggunakan konfigurasi `vercel.json` dan entrypoint `api/index.php`.
 - **Render**: Menggunakan konfigurasi `render.yaml` dan `Dockerfile`.

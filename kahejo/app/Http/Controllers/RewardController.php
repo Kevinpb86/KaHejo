@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Reward;
 use App\Models\HistoryClaim;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class RewardController extends Controller
 {
@@ -15,7 +18,7 @@ class RewardController extends Controller
     public function index()
     {
         $rewards = Reward::paginate(5);
-        return view('Admin.rewards.index', compact('rewards'));
+        return view('admin.rewards.index', compact('rewards'));
     }
 
     public function main()
@@ -26,39 +29,45 @@ class RewardController extends Controller
 
     public function redeem(Request $request, $id)
     {
-        $user = Auth::user();
-        $reward = Reward::findOrFail($id);
-
-        // Pastikan user dan reward valid
-        if (!$user || !$reward) {
-            return redirect()->back()->with('error', 'User atau reward tidak ditemukan.');
+        $userId = Auth::id();
+        if (!$userId) {
+            return redirect()->back()->with('error', 'Silakan login terlebih dahulu.');
         }
 
-        // Cek stock dan poin user
-        $userPoints = $user->achievements ? $user->achievements->sum('points_awarded') : 0;
-        if ($reward->stock < 1) {
-            return redirect()->back()->with('error', 'Stock reward habis.');
-        }
-        if ($userPoints < $reward->points_required) {
-            return redirect()->back()->with('error', 'Poin kamu tidak cukup untuk menukar reward ini.');
-        }
+        $errorMessage = null;
 
-        // Kurangi stock reward
-        $reward->stock -= 1;
-        $reward->save();
+        DB::transaction(function () use ($userId, $id, &$errorMessage) {
+            $user = User::where('id', $userId)->lockForUpdate()->first();
+            $reward = Reward::where('id', $id)->lockForUpdate()->first();
 
-        // Kurangi poin user (misal field points di tabel users)
-        // Jika tidak ada field points, update sesuai kebutuhan aplikasi Anda
-        if (isset($user->points)) {
-            $user->points -= $reward->points_required;
-            $user->save();
+            if (!$user || !$reward) {
+                $errorMessage = 'User atau reward tidak ditemukan.';
+                return;
+            }
+
+            if ($reward->stock < 1) {
+                $errorMessage = 'Stock reward habis.';
+                return;
+            }
+
+            $userPoints = (int) ($user->points ?? 0);
+            if ($userPoints < $reward->points_required) {
+                $errorMessage = 'Poin kamu tidak cukup untuk menukar reward ini.';
+                return;
+            }
+
+            $reward->decrement('stock');
+            $user->decrement('points', $reward->points_required);
+
+            HistoryClaim::create([
+                'user_id' => $user->id,
+                'reward_id' => $reward->id,
+            ]);
+        });
+
+        if ($errorMessage) {
+            return redirect()->back()->with('error', $errorMessage);
         }
-
-        // Simpan ke history_claims
-        HistoryClaim::create([
-            'user_id' => $user->id,
-            'reward_id' => $reward->id,
-        ]);
 
         return redirect()->back()->with('success', 'Reward berhasil diredeem!');
     }
@@ -68,7 +77,7 @@ class RewardController extends Controller
      */
     public function create()
     {
-        return view('Admin.rewards.create');
+        return view('admin.rewards.create');
     }
 
     /**
@@ -84,22 +93,21 @@ class RewardController extends Controller
             'reward_image' => 'required|image|mimes:jpeg,png,jpg|max:2048',
         ]);
 
-        $imageExtension = $request->reward_image->extension(); // Ambil ekstensi file  
-        $imageName = 'Image' . '' . $validatedData['reward_name'] . '.' . $imageExtension; 
-        $request->reward_image->move(public_path('images'), $imageName);
+        $disk = config('filesystems.default') !== 'local' ? config('filesystems.default') : 'public';
+        $storedPath = $request->file('reward_image')->store('rewards', $disk);
+        $imageUrlOrPath = $disk === 'public'
+            ? 'storage/' . $storedPath
+            : Storage::disk($disk)->url($storedPath);
 
         Reward::create([
-            'reward_name' => $request->input('reward_name'),
-            'reward_description' => $request->input('reward_description'),
-            'points_required' => $request->input('points_required'),
-            'stock' => $request->input('stock'),
-            'reward_image' => 'images/'.$imageName, // Menyimpan path gambar jika ada 
+            'reward_name' => $validatedData['reward_name'],
+            'reward_description' => $validatedData['reward_description'] ?? null,
+            'points_required' => $validatedData['points_required'],
+            'stock' => $validatedData['stock'],
+            'reward_image' => $imageUrlOrPath,
         ]);
 
-
-        return redirect()->route('admin.rewards.index')->with('success', 'Rewards berhasil ditambahkan');
-
-
+        return redirect()->route('admin.rewards.index')->with('success', 'Rewards berhasil ditambahkan');
     }
 
     /**
@@ -115,8 +123,8 @@ class RewardController extends Controller
      */
     public function edit(string $id)
     {
-        $reward = Reward::findorFail($id);
-        return view('Admin.rewards.edit', compact('reward'));
+        $reward = Reward::findOrFail($id);
+        return view('admin.rewards.edit', compact('reward'));
     }
 
     /**
@@ -131,28 +139,23 @@ class RewardController extends Controller
             'reward_description' => 'nullable|string',
             'points_required' => 'required|integer|min:1',
             'stock' => 'required|integer|min:0',
+            'reward_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
 
-        // Cek apakah ada logo baru yang diunggah  
-        if ($request->hasFile('reward_image')) {  
-            // Hapus logo lama jika ada  
-            if ($reward->reward_image) {  
-                $oldLogoPath = public_path($reward->reward_image);  
-                if (file_exists($oldLogoPath)) {  
-                    unlink($oldLogoPath); // Hapus file logo lama  
-                }  
-            } 
+        if ($request->hasFile('reward_image')) {
+            if ($reward->reward_image && str_starts_with($reward->reward_image, 'storage/')) {
+                Storage::disk('public')->delete(substr($reward->reward_image, strlen('storage/')));
+            }
 
-            $imageExtension = $request->reward_image->extension(); // Ambil ekstensi file  
-            $imageName = 'Image' . '' . $validatedData['reward_name'] . '.' . $imageExtension; // Ganti nama file dengan nama UKM dan nama kegiatan
-            $request->reward_image->move(public_path('images'), $imageName);
-
-            // Update data UKM dengan logo baru  
-            $validatedData['reward_image'] = 'images/' . $imageName; // Simpan path logo baru  
-        } else {  
-            // Jika tidak ada logo baru, tetap gunakan logo lama  
-            $validatedData['reward_image'] = $reward->reward_image;  
+            $disk = config('filesystems.default') !== 'local' ? config('filesystems.default') : 'public';
+            $storedPath = $request->file('reward_image')->store('rewards', $disk);
+            $validatedData['reward_image'] = $disk === 'public'
+                ? 'storage/' . $storedPath
+                : Storage::disk($disk)->url($storedPath);
+        } else {
+            $validatedData['reward_image'] = $reward->reward_image;
         }
+
         $reward->update($validatedData);
 
         return redirect()->route('admin.rewards.index')->with('success', 'Reward berhasil diperbarui');
@@ -163,17 +166,14 @@ class RewardController extends Controller
      */
     public function destroy(string $id)
     {
-        $rewards = Reward::findOrFail($id);  
-    
-        // Hapus file logo jika ada  
-        if ($rewards->reward_image) {  
-            $logoPath = public_path($rewards->reward_image);  
-            if (file_exists($logoPath)) {  
-                unlink($logoPath); // Hapus file logo dari sistem file  
-            }  
-        }  
-        $rewards->delete();  
+        $rewards = Reward::findOrFail($id);
 
-        return redirect()->route('admin.rewards.index')->with('success', 'Reward berhasil dihapus');
+        if ($rewards->reward_image && str_starts_with($rewards->reward_image, 'storage/')) {
+            Storage::disk('public')->delete(substr($rewards->reward_image, strlen('storage/')));
+        }
+
+        $rewards->delete();
+
+        return redirect()->route('admin.rewards.index')->with('success', 'Reward berhasil dihapus');
     }
 }

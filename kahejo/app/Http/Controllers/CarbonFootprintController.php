@@ -56,7 +56,7 @@ class CarbonFootprintController extends Controller
     public function view($id)
     {
         try {
-            $carbon = CarbonFootprint::findOrFail($id);
+            $carbon = CarbonFootprint::where('user_id', auth()->id())->findOrFail($id);
             return view('carbon.view', compact('carbon'));
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return redirect()->route('carbon')->with('error', 'Carbon footprint record not found.');

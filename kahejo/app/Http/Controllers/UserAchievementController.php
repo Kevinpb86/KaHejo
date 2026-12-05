@@ -15,6 +15,6 @@ class UserAchievementController extends Controller
     public function index()
     {
         $userAchievements = UserAchievement::with(['user', 'achievement'])->paginate(5);
-        return view('Admin.user_achievements.index', compact('userAchievements'));
+        return view('admin.user_achievements.index', compact('userAchievements'));
     }
 }

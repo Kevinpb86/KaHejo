@@ -165,8 +165,11 @@ class MainController extends Controller
         $user->company = $request->company;
 
         if ($request->hasFile('photo')) {
-            $path = $request->file('photo')->store('profile-photos', 'public');
-            $user->profile_photo_path = $path;
+            $disk = config('filesystems.default') !== 'local' ? config('filesystems.default') : 'public';
+            $path = $request->file('photo')->store('profile-photos', $disk);
+            $user->profile_photo_path = $disk === 'public'
+                ? $path
+                : \Illuminate\Support\Facades\Storage::disk($disk)->url($path);
         }
 
         $user->save();

@@ -32,9 +32,10 @@
   "env": {
     "APP_ENV": "production",
     "APP_DEBUG": "false",
+    "PGOPTIONS": "endpoint=ep-gentle-firefly-bb1nqv5s",
     "APP_URL": "https://kahejo.vercel.app",
     "ASSET_URL": "https://kahejo.vercel.app",
-    "CACHE_STORE": "array",
+    "CACHE_STORE": "database",
     "SESSION_DRIVER": "cookie",
     "LOG_CHANNEL": "stderr",
     "APP_CONFIG_CACHE": "/tmp/config.php",

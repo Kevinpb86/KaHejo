@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use App\Models\Achievement;
 
 class AchievementController extends Controller
@@ -15,7 +16,7 @@ class AchievementController extends Controller
     public function index()
     {
         $achievements = Achievement::paginate(5);
-        return view('Admin.achievements.index', compact('achievements'));
+        return view('admin.achievements.index', compact('achievements'));
         
     }
 
@@ -30,7 +31,7 @@ class AchievementController extends Controller
      */
     public function create()
     {
-        return view('Admin.achievements.create');
+        return view('admin.achievements.create');
     }
 
     /**
@@ -47,11 +48,13 @@ class AchievementController extends Controller
             'points_awarded' => 'required|integer|min:0',
         ]);
 
-        $imageExtension = $request->icon->extension(); // Ambil ekstensi file
-        $imageName = 'Image' . '' . $validated['name'] . '.' . $imageExtension;
-        $request->icon->move(public_path('images'), $imageName);
+        $disk = config('filesystems.default') !== 'local' ? config('filesystems.default') : 'public';
+        $storedPath = $request->file('icon')->store('achievements', $disk);
+        $iconUrlOrPath = $disk === 'public'
+            ? 'storage/' . $storedPath
+            : Storage::disk($disk)->url($storedPath);
 
-        Achievement::create(array_merge($validated, ['icon' => 'images/' . $imageName]));
+        Achievement::create(array_merge($validated, ['icon' => $iconUrlOrPath]));
 
         return redirect()->route('admin.achievements.index')->with('success', 'Achievement created successfully.');
     }
@@ -70,7 +73,7 @@ class AchievementController extends Controller
     public function edit(string $id)
     {
         $achievement = Achievement::findOrFail($id);
-        return view('Admin.achievements.edit', compact('achievement'));
+        return view('admin.achievements.edit', compact('achievement'));
     }
 
     /**
@@ -90,10 +93,15 @@ class AchievementController extends Controller
         ]);
 
         if ($request->hasFile('icon')) {
-            $imageExtension = $request->icon->extension(); // Ambil ekstensi file
-            $imageName = 'Image' . '' . $validated['name'] . '.' . $imageExtension;
-            $request->icon->move(public_path('images'), $imageName);
-            $validated['icon'] = 'images/' . $imageName;
+            if ($achievement->icon && str_starts_with($achievement->icon, 'storage/')) {
+                Storage::disk('public')->delete(substr($achievement->icon, strlen('storage/')));
+            }
+
+            $disk = config('filesystems.default') !== 'local' ? config('filesystems.default') : 'public';
+            $storedPath = $request->file('icon')->store('achievements', $disk);
+            $validated['icon'] = $disk === 'public'
+                ? 'storage/' . $storedPath
+                : Storage::disk($disk)->url($storedPath);
         }
 
         $achievement->update($validated);

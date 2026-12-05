@@ -30,16 +30,18 @@ class DashboardController extends Controller
 
 
 
-        // Data untuk grafik total history claim per bulan
-        $historyClaimData = \App\Models\HistoryClaim::selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month, COUNT(*) as total")
-            ->groupBy('month')
-            ->orderBy('month')
-            ->get();
+        // Data untuk grafik total history claim per bulan (kompatibel MySQL, PostgreSQL, SQLite)
+        $historyClaimData = HistoryClaim::select('created_at')
+            ->whereNotNull('created_at')
+            ->orderBy('created_at')
+            ->get()
+            ->groupBy(fn ($claim) => $claim->created_at->format('Y-m'))
+            ->map(fn ($group) => $group->count());
 
-        $historyClaimMonths = $historyClaimData->pluck('month');
-        $historyClaimCounts = $historyClaimData->pluck('total');
+        $historyClaimMonths = $historyClaimData->keys()->values();
+        $historyClaimCounts = $historyClaimData->values();
 
-        return view('Admin.dashboard',
+        return view('admin.dashboard',
             compact(
                 'usersCount',
                 'achievementsCount',
